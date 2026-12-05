@@ -47,17 +47,25 @@ jobs:
           sed -i "s/rev = \".*\";/rev = \"$REV\";/" pkgs/budslink.nix
 
           # Calculate new hash using nix-prefetch-git
-          TEMP_HASH=$(nix-shell -p nix-prefetch-git --run "nix-prefetch-git --fetch-submodules https://github.com/maniacx/BudsLink.git --rev $REV" | jq -r .hash)
+          TEMP_HASH=$(nix run nixpkgs#nix-prefetch-git -- --fetch-submodules https://github.com/maniacx/BudsLink.git --rev $REV 2>/dev/null | jq -r .hash)
           sed -i "s|hash = \".*\";|hash = \"$TEMP_HASH\";|" pkgs/budslink.nix
 
-          # Build check
-          nix build .#budslink
+          # Build check: keep the pinned revision when the new one does not build
+          # (the local OnePlus patch must be rebased first).
+          if ! nix build .#budslink; then
+            echo "::warning::upstream $REV does not build with the local patch; keeping the pinned revision"
+            git checkout -- pkgs/budslink.nix
+          fi
 
       - name: Commit and push changes
         if: steps.check.outputs.update_available == 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
+          if git diff --quiet -- pkgs/budslink.nix; then
+            echo "no change to commit"
+            exit 0
+          fi
           git add pkgs/budslink.nix
           git commit -m "chore(deps): update upstream BudsLink to ${{ steps.check.outputs.latest_rev }}"
           git push
