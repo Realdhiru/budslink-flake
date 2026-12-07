@@ -22,9 +22,9 @@ stdenv.mkDerivation rec {
   src = fetchFromGitHub {
     owner = "maniacx";
     repo = "BudsLink";
-    rev = "734640a730e3e7a29f1d11b18c5f5ee0f19432af";
+    rev = "0a47cd4d42ffda24af9589d27228b923163c5753";
     fetchSubmodules = true;
-    hash = "sha256-TAqmVe5J3+1Bi5tXkrb0qi7qZV2rGUt9e1L2YeMAppI=";
+    hash = "sha256-ILhABtWE8oqvZLu8wWcw1FlCaQMYgyB2fpv/KrVlSnM=";
   };
 
   patches = [
